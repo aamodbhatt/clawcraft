@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from sqlalchemy import func, select
@@ -15,6 +15,8 @@ from app.schemas.agents import (
     AgentResponse,
     TaskRunRequest,
     TaskRunResponse,
+    BuildPlanRequest,
+    CompileClawRequest,
 )
 from app.services.activity import activity_broker
 from app.services.approvals import approval_service
@@ -25,10 +27,11 @@ from app.services.plugin_registry import plugin_registry
 from app.services.rate_limiter import rate_limiter
 from app.services.runtime import runtime_service
 from app.services.task_queue import task_queue_service
+from app.services.llm_planner import planner_service
+from app.services.claw_compiler import claw_compiler
 
 router = APIRouter(prefix="/api/agents", tags=["agents"])
 settings = get_settings()
-
 
 def _to_agent_response(agent: AgentInstance) -> AgentResponse:
     return AgentResponse(
@@ -47,7 +50,6 @@ def _to_agent_response(agent: AgentInstance) -> AgentResponse:
         updated_at=agent.updated_at,
     )
 
-
 def _to_task_response(task: TaskRun) -> TaskRunResponse:
     return TaskRunResponse(
         id=task.id,
@@ -61,7 +63,6 @@ def _to_task_response(task: TaskRun) -> TaskRunResponse:
         output_payload=task.output_payload,
         error=task.error,
     )
-
 
 def _execute_task(agent_id: str, task_id: str) -> None:
     db = SessionLocal()
@@ -91,7 +92,6 @@ def _execute_task(agent_id: str, task_id: str) -> None:
     finally:
         db.close()
 
-
 @router.get("", response_model=list[AgentResponse])
 def list_agents(
     db: Session = Depends(get_db),
@@ -100,6 +100,22 @@ def list_agents(
     agents = list(db.scalars(select(AgentInstance).where(AgentInstance.user_id == user.id)))
     return [_to_agent_response(agent) for agent in agents]
 
+@router.post("/build-plan")
+async def build_plan(
+    body: BuildPlanRequest,
+    user: User = Depends(get_current_user),
+) -> dict:
+    plan = await planner_service.create_plan(body.intent)
+    return plan
+
+@router.post("/compile-claw", response_model=AgentResponse)
+def compile_claw(
+    body: CompileClawRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> AgentResponse:
+    agent_create_request = claw_compiler.compile(body.plan)
+    return create_agent(agent_create_request, db, user)
 
 @router.post("", response_model=AgentResponse)
 def create_agent(
@@ -136,7 +152,7 @@ def create_agent(
                 rrule=rrule,
                 timezone="UTC",
                 active=True,
-                next_run_at=datetime.utcnow() + timedelta(days=idx + 1),
+                next_run_at=datetime.now(timezone.utc) + timedelta(days=idx + 1),
             )
         )
     db.commit()
@@ -295,13 +311,10 @@ def run_agent_task(
         metadata={"task_type": body.task_type},
     )
 
-    if sync:
-        _execute_task(agent.id, task.id)
-        db.refresh(task)
-        agent.status = "idle"
-        db.commit()
-    else:
-        background_tasks.add_task(_execute_task, agent.id, task.id)
+    # We removed the synchronous override (sync=True).
+    # Real AI agents and wrappers must run via background queues
+    # so they do not block the active HTTP request.
+    background_tasks.add_task(_execute_task, agent.id, task.id)
 
     return _to_task_response(task)
 
@@ -348,7 +361,11 @@ def list_runs(
         db.scalars(
             select(TaskRun)
             .where(TaskRun.agent_id == agent.id)
-            .order_by(TaskRun.id.desc())
+            .order_by(
+                TaskRun.started_at.desc().nullslast(),
+                TaskRun.ended_at.desc().nullslast(),
+                TaskRun.id.desc(),
+            )
             .limit(limit)
         )
     )

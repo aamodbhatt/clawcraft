@@ -1,11 +1,11 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, BackgroundTasks
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
-from app.core.database import get_db
+from app.core.database import SessionLocal, get_db
 from app.core.metrics import metrics_store
 from app.models import AgentInstance, AgentSchedule, TaskRun, User
 from app.schemas.demo import DemoTryRequest
@@ -13,13 +13,35 @@ from app.services.audit import audit_service
 from app.services.brand_voice_service import brand_voice_service
 from app.services.plugin_registry import plugin_registry
 from app.services.runtime import runtime_service
+from app.services.activity import activity_broker
 
 router = APIRouter(prefix="/api/demo", tags=["demo"])
+
+def _execute_demo_task(agent_id: str, task_id: str) -> None:
+    db = SessionLocal()
+    try:
+        agent = db.scalar(select(AgentInstance).where(AgentInstance.id == agent_id))
+        task = db.scalar(select(TaskRun).where(TaskRun.id == task_id))
+        if not agent or not task:
+            return
+
+        plugin = plugin_registry.get_plugin("content-ops")
+        runtime_service.run_task(db, agent, task, plugin)
+        agent.status = "idle"
+        db.commit()
+
+        metrics_store.inc("task_runs_total")
+        metrics_store.inc_daily("runs")
+        if task.status == "failed":
+            metrics_store.inc_daily("failures")
+    finally:
+        db.close()
 
 
 @router.post("/try")
 def try_demo(
     body: DemoTryRequest,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> dict:
@@ -57,7 +79,7 @@ def try_demo(
                     rrule=rrule,
                     timezone="UTC",
                     active=True,
-                    next_run_at=datetime.utcnow() + timedelta(days=idx + 1),
+                    next_run_at=datetime.now(timezone.utc) + timedelta(days=idx + 1),
                 )
             )
         db.commit()
@@ -83,35 +105,20 @@ def try_demo(
     agent.status = "running"
     db.commit()
 
-    runtime_service.run_task(db, agent, task, plugin)
-    agent.status = "idle"
-    db.commit()
-
-    metrics_store.inc("task_runs_total")
-    metrics_store.inc_daily("runs")
-    if task.status == "failed":
-        metrics_store.inc_daily("failures")
-
-    audit_service.log(
-        db,
-        actor=user.external_id,
-        action="demo.try",
-        resource_type="agent",
-        resource_id=agent.id,
-        metadata={"run_id": task.id, "status": task.status},
-    )
+    activity_broker.publish(agent.id, "run.queued", "Queued demo weekly generation run", {"run_id": task.id})
+    background_tasks.add_task(_execute_demo_task, agent.id, task.id)
 
     return {
         "agent": {
             "id": agent.id,
             "name": agent.name,
-            "status": agent.status,
+            "status": "running",
             "demo_mode": agent.demo_mode,
         },
         "run": {
             "id": task.id,
             "task_type": task.task_type,
             "status": task.status,
-            "summary": task.output_payload.get("summary", ""),
+            "summary": "Generating weekly content plan...",
         },
     }

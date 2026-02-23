@@ -2,16 +2,15 @@ import {
   ActivityEvent,
   Agent,
   BrandVoiceProfile,
-  DemoInboxMessage,
   Plugin,
   ScheduledPost,
   TaskRun
 } from "@/lib/types";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "";
 const DEMO_USER = "demo-founder";
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_URL}${path}`, {
     ...init,
     headers: {
@@ -36,6 +35,10 @@ export async function getPlugins() {
 
 export async function getAgents() {
   return request<Agent[]>("/api/agents");
+}
+
+export async function getAgent(agentId: string) {
+  return request<Agent>(`/api/agents/${agentId}`);
 }
 
 export async function createAgent(body: Record<string, unknown>) {
@@ -110,23 +113,7 @@ export async function connectIntegration(provider: string, scopes: string[]) {
   });
 }
 
-export async function tryDemo(niche = "creator economy", reportChannel = "slack") {
-  return request<{ agent: { id: string }; run: { id: string; status: string; summary: string } }>("/api/demo/try", {
-    method: "POST",
-    body: JSON.stringify({ niche, report_channel: reportChannel })
-  });
-}
 
-export async function getInbox(agentId: string) {
-  return request<DemoInboxMessage[]>(`/api/inbox/${agentId}`);
-}
-
-export async function sendDemoSummary(agentId: string, channel: "slack" | "whatsapp", message?: string) {
-  return request<DemoInboxMessage>(`/api/inbox/${agentId}/send-demo`, {
-    method: "POST",
-    body: JSON.stringify({ channel, message })
-  });
-}
 
 export async function getPlans() {
   return request<any[]>("/api/billing/plans");
@@ -138,4 +125,35 @@ export async function getUsage() {
 
 export async function getAuditLogs() {
   return request<any[]>("/api/audit/logs?limit=100");
+}
+
+export async function buildPlan(intent: string) {
+  return request<{
+    name: string;
+    description: string;
+    required_tools: string[];
+    required_permissions: Record<string, boolean>;
+    expected_outcomes: string[];
+    recommended_schedule: string;
+  }>("/api/agents/build-plan", {
+    method: "POST",
+    body: JSON.stringify({ intent })
+  });
+}
+
+export async function compileClaw(plan: unknown) {
+  return request<Agent>("/api/agents/compile-claw", {
+    method: "POST",
+    body: JSON.stringify({ plan })
+  });
+}
+
+export async function tryDemo(niche: string, reportChannel: "slack" | "whatsapp" = "slack") {
+  return request<{
+    agent: { id: string; name: string; status: string; demo_mode: boolean };
+    run: { id: string; task_type: string; status: string; summary: string };
+  }>("/api/demo/try", {
+    method: "POST",
+    body: JSON.stringify({ niche, report_channel: reportChannel })
+  });
 }

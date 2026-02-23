@@ -3,8 +3,8 @@ from __future__ import annotations
 import json
 import math
 import re
-from collections import Counter, defaultdict
-from datetime import datetime, timedelta
+from collections import defaultdict
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -13,7 +13,8 @@ from app.services.source_adapters import fetch_rss_signals
 CURATED_RSS_FEEDS = [
     {"name": "Hacker News", "url": "https://news.ycombinator.com/rss"},
     {"name": "TechCrunch", "url": "https://techcrunch.com/feed/"},
-    {"name": "HubSpot Marketing", "url": "https://blog.hubspot.com/marketing/rss.xml"},
+    {"name": "The Verge", "url": "https://www.theverge.com/rss/index.xml"},
+    {"name": "Wired", "url": "https://www.wired.com/feed/rss"},
 ]
 
 SOURCE_WEIGHTS = {
@@ -40,26 +41,60 @@ STOP_WORDS = {
     "will",
 }
 
-TEMPLATE_LIBRARY = {
-    "x_post": "{hook} {insight} {cta}",
-    "newsletter": "Subject: {subject}\n\n{opening}\n\n3 things to test this week:\n1) {bullet1}\n2) {bullet2}\n3) {bullet3}\n\n{close}",
-    "short_script": "Hook: {hook}\nBody: {body}\nCTA: {cta}",
-}
-
-
 class ContentOpsPipeline:
-    def __init__(self) -> None:
-        self._demo_data = self._load_demo_sources()
-
     @staticmethod
-    def _load_demo_sources() -> dict[str, Any]:
-        path = Path(__file__).resolve().parents[1] / "data" / "content_ops_demo_sources.json"
-        return json.loads(path.read_text(encoding="utf-8"))
+    def _demo_payload() -> dict[str, Any]:
+        data_path = Path(__file__).resolve().parents[1] / "data" / "content_ops_demo_sources.json"
+        if not data_path.exists():
+            return {}
+        try:
+            return json.loads(data_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            return {}
+
+    def _demo_signals(self) -> list[dict[str, Any]]:
+        payload = self._demo_payload()
+        signals: list[dict[str, Any]] = []
+
+        for post in payload.get("x_posts", []):
+            signals.append(
+                {
+                    "source": "x",
+                    "source_name": "X",
+                    "title": str(post.get("text", "")),
+                    "url": str(post.get("url", "")),
+                    "engagement": float(post.get("likes", 0)),
+                }
+            )
+        for post in payload.get("reddit_posts", []):
+            signals.append(
+                {
+                    "source": "reddit",
+                    "source_name": f"r/{post.get('subreddit', 'demo')}",
+                    "title": str(post.get("title", "")),
+                    "url": str(post.get("url", "")),
+                    "engagement": float(post.get("upvotes", 0)),
+                }
+            )
+        for transcript in payload.get("youtube_transcripts", []):
+            title = str(transcript.get("title", "")).strip()
+            snippet = str(transcript.get("snippet", "")).strip()
+            joined = f"{title} {snippet}".strip()
+            signals.append(
+                {
+                    "source": "youtube",
+                    "source_name": str(transcript.get("channel", "YouTube")),
+                    "title": joined,
+                    "url": str(transcript.get("url", "")),
+                    "engagement": float(transcript.get("views", 0)),
+                }
+            )
+        return signals
 
     def collect_signals(self, demo_mode: bool, niche: str) -> list[dict[str, Any]]:
         signals: list[dict[str, Any]] = []
         for feed in CURATED_RSS_FEEDS:
-            entries = fetch_rss_signals(feed["url"], limit=5)
+            entries = fetch_rss_signals(feed["url"], limit=3)
             for entry in entries:
                 signals.append(
                     {
@@ -71,54 +106,27 @@ class ContentOpsPipeline:
                     }
                 )
 
-        signals.extend(self._static_social_signals())
-
         if demo_mode:
-            signals.append(
-                {
-                    "source": "x",
-                    "source_name": "@clawcraft_demo",
-                    "title": f"{niche.title()} creators are asking for faster weekly planning workflows",
-                    "url": "https://x.com/clawcraft_demo/status/demo",
-                    "engagement": 550.0,
-                }
-            )
+            signals.extend(self._demo_signals())
+        else:
+            from app.services.source_adapters import fetch_reddit_signals
+
+            reddit_entries = fetch_reddit_signals(niche.replace(" ", ""), limit=5)
+            for entry in reddit_entries:
+                signals.append(
+                    {
+                        "source": "reddit",
+                        "source_name": f"r/{niche.replace(' ', '')}",
+                        "title": entry.get("title", ""),
+                        "url": entry.get("url", ""),
+                        "engagement": float(entry.get("score", 1)),
+                    }
+                )
+
+        if not any(item.get("title") for item in signals):
+            signals.extend(self._demo_signals())
 
         return [self._normalize_signal(item) for item in signals if item.get("title")]
-
-    def _static_social_signals(self) -> list[dict[str, Any]]:
-        signals: list[dict[str, Any]] = []
-        for item in self._demo_data.get("x_posts", []):
-            signals.append(
-                {
-                    "source": "x",
-                    "source_name": item.get("author", "x"),
-                    "title": item.get("text", ""),
-                    "url": item.get("url", ""),
-                    "engagement": float(item.get("likes", 0)),
-                }
-            )
-        for item in self._demo_data.get("reddit_posts", []):
-            signals.append(
-                {
-                    "source": "reddit",
-                    "source_name": item.get("subreddit", "reddit"),
-                    "title": item.get("title", ""),
-                    "url": item.get("url", ""),
-                    "engagement": float(item.get("upvotes", 0)),
-                }
-            )
-        for item in self._demo_data.get("youtube_transcripts", []):
-            signals.append(
-                {
-                    "source": "youtube",
-                    "source_name": item.get("channel", "youtube"),
-                    "title": f"{item.get('title', '')}: {item.get('snippet', '')}",
-                    "url": item.get("url", ""),
-                    "engagement": float(item.get("views", 0)),
-                }
-            )
-        return signals
 
     @staticmethod
     def _normalize_signal(signal: dict[str, Any]) -> dict[str, Any]:
@@ -189,16 +197,20 @@ class ContentOpsPipeline:
         style.append("formal" if formality > 0.65 else "conversational")
         return ", ".join(style)
 
-    def generate_weekly_plan(self, trends: list[dict[str, Any]], voice: dict[str, Any]) -> dict[str, Any]:
+    def generate_weekly_plan(
+        self,
+        trends: list[dict[str, Any]],
+        voice: dict[str, Any],
+        niche: str = "creator economy",
+        allow_llm: bool = True,
+    ) -> dict[str, Any]:
+        from app.services.openrouter_client import openrouter_client
+
         if not trends:
             trends = [
-                {
-                    "topic": "Creator Workflows",
-                    "score": 100,
-                    "confidence": 0.5,
-                    "sources": ["demo"],
-                    "examples": ["Creators are asking for fast weekly systems"],
-                }
+                {"topic": "Audience Research"},
+                {"topic": "Workflow Automation"},
+                {"topic": "Content Repurposing"},
             ]
 
         days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
@@ -207,47 +219,64 @@ class ContentOpsPipeline:
         phrase = phrases[0] if phrases else "Ship the simplest next move"
 
         slots: list[dict[str, Any]] = []
-        start = datetime.utcnow().replace(hour=15, minute=0, second=0, microsecond=0)
+        start = datetime.now(timezone.utc).replace(hour=15, minute=0, second=0, microsecond=0)
+
         for idx, day in enumerate(days):
             trend = trends[idx % len(trends)]
-            hook = f"{trend['topic']} is the signal to act on this week."
-            insight = f"Top confidence {trend['confidence']} from {', '.join(trend['sources'])}."
-            cta = "Reply with your current workflow and I will tailor the next post."
-
-            x_post = TEMPLATE_LIBRARY["x_post"].format(hook=hook, insight=insight, cta=cta)
-            newsletter = TEMPLATE_LIBRARY["newsletter"].format(
-                subject=f"{trend['topic']}: The playbook for this week",
-                opening=f"In a {style} voice, we turn one trend into reusable content assets.",
-                bullet1=f"Break down {trend['topic']} into one tactical thread",
-                bullet2="Convert the thread into a one-page newsletter",
-                bullet3="Turn the newsletter into a 45-second short script",
-                close=phrase,
-            )
-            short_script = TEMPLATE_LIBRARY["short_script"].format(
-                hook=f"Stop guessing. {trend['topic']} is already moving.",
-                body=f"Today we show one repeatable move creators can ship in 30 minutes.",
-                cta="Comment 'plan' and I will send the full checklist.",
-            )
-
+            topic = trend.get("topic", niche).strip()
+            hook = f"{topic} is where creators can gain unfair leverage this week."
+            newsletter_subject = f"{topic}: 3 moves worth testing this week"
+            tone_hint = "crisp and assertive" if float(voice.get("tone", 0.55)) >= 0.7 else "clear and practical"
             slots.append(
                 {
                     "day": day,
-                    "trend": trend["topic"],
+                    "trend": topic,
                     "scheduled_for": (start + timedelta(days=idx)).isoformat(),
+                    "rationale": f"{day} focuses on {topic} using a {style} voice.",
                     "assets": {
-                        "x_post": x_post,
-                        "newsletter": newsletter,
-                        "short_script": short_script,
+                        "x_post": (
+                            f"{hook}\n\n"
+                            f"Most teams overcomplicate execution. Start with one repeatable system and ship today.\n\n"
+                            f"{phrase} #CreatorEconomy"
+                        ),
+                        "newsletter": (
+                            f"Subject: {newsletter_subject}\n\n"
+                            f"Opening: {hook}\n"
+                            "1) What changed this week\n"
+                            "2) One experiment to run\n"
+                            "3) One asset to repurpose today\n\n"
+                            f"Voice: {tone_hint}."
+                        ),
+                        "short_script": (
+                            f"Hook: Here is the fastest way to use {topic} this week.\n"
+                            "Body: Show one practical workflow and one common mistake.\n"
+                            f"CTA: {phrase}."
+                        ),
                     },
                 }
             )
 
-        return {
+        base_plan = {
             "style": style,
             "voice_phrase": phrase,
             "days": slots,
-            "templates_used": list(TEMPLATE_LIBRARY.keys()),
+            "llm_enhanced": False,
         }
+
+        if not allow_llm or not openrouter_client.enabled:
+            return base_plan
+
+        enhanced = openrouter_client.enhance_weekly_plan(
+            weekly_plan=base_plan,
+            trends=trends,
+            voice=voice,
+            niche=niche,
+        )
+        if not enhanced:
+            return base_plan
+
+        enhanced["llm_enhanced"] = True
+        return enhanced
 
     @staticmethod
     def human_summary(weekly_plan: dict[str, Any], trends: list[dict[str, Any]]) -> str:

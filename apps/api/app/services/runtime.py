@@ -1,7 +1,7 @@
 from __future__ import annotations
 
+from datetime import datetime, timezone
 import re
-from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -16,14 +16,14 @@ from app.services.demo_inbox_service import demo_inbox_service
 from app.services.openrouter_client import openrouter_client
 from app.services.permissions import permission_service
 from app.services.scheduler_service import scheduler_service
+from app.services.human_summary import human_summary as human_summary_generator
 
 logger = get_logger("clawcraft.runtime")
-
 
 class ClawbotRuntimeService:
     def run_task(self, db: Session, agent: AgentInstance, task: TaskRun, plugin: ClawConfig) -> None:
         task.status = "running"
-        task.started_at = datetime.utcnow()
+        task.started_at = datetime.now(timezone.utc)
         db.commit()
 
         activity_broker.publish(agent.id, "run.started", f"Started {task.task_type} for {agent.name}")
@@ -46,7 +46,7 @@ class ClawbotRuntimeService:
 
             task.output_payload = output
             task.status = "completed"
-            task.ended_at = datetime.utcnow()
+            task.ended_at = datetime.now(timezone.utc)
             db.commit()
             activity_broker.publish(agent.id, "run.completed", f"Completed {task.task_type}", output)
             logger.info(
@@ -58,7 +58,7 @@ class ClawbotRuntimeService:
             )
         except Exception as exc:  # pylint: disable=broad-except
             task.status = "failed"
-            task.ended_at = datetime.utcnow()
+            task.ended_at = datetime.now(timezone.utc)
             task.error = str(exc)
             db.commit()
             activity_broker.publish(agent.id, "run.failed", f"Run failed: {exc}", level="error")
@@ -104,22 +104,18 @@ class ClawbotRuntimeService:
         steps.append(f"Scored {len(signals)} signals and ranked {len(trends)} trends")
 
         activity_broker.publish(agent.id, "content.drafting", "Drafting posts, newsletter, and short scripts")
-        weekly_plan = content_ops_pipeline.generate_weekly_plan(trends, voice)
+        weekly_plan = content_ops_pipeline.generate_weekly_plan(
+            trends,
+            voice,
+            niche=niche,
+            allow_llm=not demo_mode,
+        )
         steps.append("Generated a 5-day content plan with reusable templates")
 
-        llm_enhanced = False
-        if openrouter_client.enabled:
-            activity_broker.publish(agent.id, "content.llm", f"Enhancing drafts with {openrouter_client.model}")
-            enhanced = openrouter_client.enhance_weekly_plan(
-                weekly_plan=weekly_plan,
-                trends=trends,
-                voice=voice,
-                niche=niche,
-            )
-            if enhanced:
-                weekly_plan = enhanced
-                llm_enhanced = True
-                steps.append(f"Enhanced copy with {openrouter_client.model}")
+        llm_enhanced = bool(weekly_plan.pop("llm_enhanced", False))
+        if llm_enhanced:
+            activity_broker.publish(agent.id, "content.llm", f"Enhanced drafts with {openrouter_client.model}")
+            steps.append(f"Enhanced copy with {openrouter_client.model}")
 
         publish_decision = permission_service.check(
             action="publish_content",
@@ -158,7 +154,10 @@ class ClawbotRuntimeService:
             )
             steps.append(f"Sent weekly summary to demo {report_channel} inbox")
 
-        human_summary = content_ops_pipeline.human_summary(weekly_plan, trends)
+        human_summary = human_summary_generator.summarize_run(
+            raw_logs=steps,
+            expected_outcomes=["A weekly content plan with scheduled drafts based on live trends"]
+        )
         activity_broker.publish(agent.id, "content.summary", human_summary)
 
         return {
@@ -219,7 +218,11 @@ class ClawbotRuntimeService:
                 TaskRun.status == "completed",
                 TaskRun.task_type.in_(["content-cycle", "generate-week", "content-cycle-demo"]),
             )
-            .order_by(TaskRun.id.desc())
+            .order_by(
+                TaskRun.ended_at.desc().nullslast(),
+                TaskRun.started_at.desc().nullslast(),
+                TaskRun.id.desc(),
+            )
         )
 
         trends = []
@@ -227,6 +230,9 @@ class ClawbotRuntimeService:
         if latest_content_run and isinstance(latest_content_run.output_payload, dict):
             trends = latest_content_run.output_payload.get("trends", [])
             weekly_days = latest_content_run.output_payload.get("weekly_plan", {}).get("days", [])
+
+        if not instruction.strip():
+            return {"message": "Tell me what to change. Example: 'Regenerate post 3 in a harsher tone'."}
 
         regenerate_match = re.search(r"regenerate\s+post\s+(\d+)", lowered)
         if regenerate_match and weekly_days:

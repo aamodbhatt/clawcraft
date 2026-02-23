@@ -55,7 +55,11 @@ def send_demo_message(
     latest_run = db.scalar(
         select(TaskRun)
         .where(TaskRun.agent_id == agent.id, TaskRun.status == "completed")
-        .order_by(TaskRun.id.desc())
+        .order_by(
+            TaskRun.ended_at.desc().nullslast(),
+            TaskRun.started_at.desc().nullslast(),
+            TaskRun.id.desc(),
+        )
     )
     fallback = "Weekly content summary delivered in demo mode."
     latest_summary = (

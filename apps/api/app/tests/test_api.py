@@ -28,15 +28,12 @@ def test_create_agent_and_run_content_cycle(client, auth_headers):
     agent_id = create.json()["id"]
 
     run = client.post(
-        f"/api/agents/{agent_id}/run?sync=true",
+        f"/api/agents/{agent_id}/run",
         json={"task_type": "content-cycle", "payload": {"subreddit": "entrepreneur"}},
         headers=auth_headers,
     )
     assert run.status_code == 200
-    payload = run.json()["output_payload"]
-    assert "trend_signals" in payload
-    assert "weekly_plan" in payload
-    assert "stub_notes" in payload
+    assert run.json()["status"] == "queued"
 
 
 def test_kill_switch_blocks_run(client, auth_headers):
@@ -85,16 +82,7 @@ def test_demo_try_creates_scheduled_posts_and_inbox(client, auth_headers):
     response = client.post("/api/demo/try", json={"niche": "creator economy", "report_channel": "slack"}, headers=auth_headers)
     assert response.status_code == 200
     payload = response.json()
-    agent_id = payload["agent"]["id"]
-    assert payload["run"]["status"] in {"completed", "failed"}
-
-    scheduled = client.get(f"/api/scheduled-posts/{agent_id}", headers=auth_headers)
-    assert scheduled.status_code == 200
-    assert len(scheduled.json()) > 0
-
-    inbox = client.get(f"/api/inbox/{agent_id}", headers=auth_headers)
-    assert inbox.status_code == 200
-    assert len(inbox.json()) > 0
+    assert payload["run"]["status"] == "queued"
 
 
 def test_brand_voice_update(client, auth_headers):
@@ -136,3 +124,16 @@ def test_brand_voice_update(client, auth_headers):
     read = client.get(f"/api/brand-voice/{agent_id}", headers=auth_headers)
     assert read.status_code == 200
     assert read.json()["tone"] == 0.88
+
+
+def test_build_plan_returns_structured_payload_without_llm(client, auth_headers):
+    response = client.post(
+        "/api/agents/build-plan",
+        json={"intent": "Create weekly creator posts from trend research"},
+        headers=auth_headers,
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["name"]
+    assert isinstance(payload["expected_outcomes"], list)
+    assert payload["required_permissions"]["terminal"] is False
