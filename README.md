@@ -14,7 +14,7 @@
 
 <p align="center">
   <img alt="API Health" src="https://img.shields.io/badge/API%20health-pass-brightgreen" />
-  <img alt="Demo Ready" src="https://img.shields.io/badge/demo-content--ops-blue" />
+  <img alt="Status" src="https://img.shields.io/badge/status-pre--launch-0ea5e9" />
   <img alt="API" src="https://img.shields.io/badge/backend-FastAPI-0ea5e9" />
   <img alt="Web" src="https://img.shields.io/badge/frontend-Next.js-111827" />
   <img alt="License" src="https://img.shields.io/badge/license-MIT-16a34a" />
@@ -28,9 +28,9 @@ Clawcraft packages autonomous AI agents into installable digital employees calle
 Instead of wiring prompts, tools, queues, memory, and permissions manually, users pick a role and click run.
 
 ### Live now: Content Ops Claw
-- Ingests trends from curated RSS + demo X/Reddit/YouTube sources
+- Ingests trends from curated RSS + social source adapters
 - Ranks trends and drafts weekly assets in your brand voice
-- Queues scheduled posts and sends demo summaries to Slack/WhatsApp inbox
+- Queues scheduled posts and delivers summaries to connected channels
 - Shows every step in a live activity timeline with audit-friendly logs
 
 ### Next in pipeline
@@ -67,21 +67,18 @@ Each screen answers: **what should I do next?**
 
 ---
 
-## 60-Second Demo Walkthrough
-1. Start stack: `bash scripts/install.sh`
-2. Open: [http://localhost:3000](http://localhost:3000)
-3. Go to **Onboarding** and finish setup in demo mode
-4. Go to **Home** and click **Generate my week**
-5. Watch timeline stages: scraping -> trends -> drafting -> scheduling -> summary
-6. Go to **Results** and approve/regenerate assets
-7. Go to **Schedule** and send demo summary to Slack/WhatsApp
-8. Go to **Logs** and show human summary + audit trail
+## Product Walkthrough
+1. Install your first worker from **Onboarding**
+2. Run weekly generation from **Home**
+3. Edit and approve assets in **Results**
+4. Validate schedule and delivery in **Schedule**
+5. Review execution trace in **Logs**
 
 ---
 
 ## Feature Snapshot
 ### Content pipeline
-- Curated RSS ingestion + deterministic social demo dataset
+- Curated RSS ingestion + social source adapters
 - Signal normalization and trend scoring
 - Weekly plan generation (post + newsletter + short script templates)
 
@@ -151,17 +148,6 @@ What it improves:
 - stronger chat rewrites
 - higher-quality hook generation
 
-### Optional demo seed
-```bash
-python3 scripts/seed_demo.py
-```
-
-### Local Development URLs
-- Web: [http://localhost:3000](http://localhost:3000)
-- API docs: [http://localhost:8000/docs](http://localhost:8000/docs)
-- Health: [http://localhost:8000/healthz](http://localhost:8000/healthz)
-- Metrics: [http://localhost:8000/metrics](http://localhost:8000/metrics)
-
 ### Deployment URLs
 - Web app: `to be deployed`
 - API: `to be deployed`
@@ -175,8 +161,7 @@ python3 scripts/seed_demo.py
 - Schedule placeholder: `docs/assets/schedule-placeholder.svg`
 - Settings placeholder: `docs/assets/settings-placeholder.svg`
 - Logs placeholder: `docs/assets/logs-placeholder.svg`
-- Demo walkthrough placeholder: `docs/assets/demo-walkthrough-placeholder.svg`
-- Design rationale: `docs/DESIGN.md`
+- Product walkthrough placeholder: `docs/assets/walkthrough-placeholder.svg`
 
 ---
 
@@ -190,14 +175,7 @@ python3 scripts/seed_demo.py
 ├── claws/
 ├── docs/
 ├── infra/
-├── scripts/
-├── ARCHITECTURE.md
-├── DEPLOYMENT.md
-├── IMPLEMENTATION.md
-├── DECISIONS.md
-├── OPERATIONS.md
-├── ROADMAP.md
-└── SECURITY.md
+└── scripts/
 ```
 
 ---
@@ -215,13 +193,3 @@ cd apps/web && npm run build
 - Dry-run + approvals + kill switch
 - Budget caps and rate limiting
 - Audit logging and action traceability
-
-See `SECURITY.md` for implementation details.
-
----
-
-## 90-Day Direction
-- Productionize Content Ops adapters and delivery integrations
-- Ship SEO Ops Claw beta
-- Ship Founder Dev Claw alpha
-- Add onboarding analytics and trial-to-paid conversion instrumentation
