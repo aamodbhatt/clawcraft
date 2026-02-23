@@ -1,7 +1,7 @@
 # Clawcraft
 
 <p align="center">
-  <img src="docs/assets/claw-mascot.svg" alt="Clawcraft mascot" width="140" />
+  <img src="docs/assets/claw-mascot.svg" alt="Clawcraft mascot" width="92" />
 </p>
 
 <p align="center">
@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img alt="Health" src="https://img.shields.io/badge/healthz-pass-brightgreen" />
+  <img alt="API Health" src="https://img.shields.io/badge/API%20health-pass-brightgreen" />
   <img alt="Demo Ready" src="https://img.shields.io/badge/demo-content--ops-blue" />
   <img alt="API" src="https://img.shields.io/badge/backend-FastAPI-0ea5e9" />
   <img alt="Web" src="https://img.shields.io/badge/frontend-Next.js-111827" />
@@ -208,4 +208,3 @@ See `SECURITY.md` for implementation details.
 - Ship SEO Ops Claw beta
 - Ship Founder Dev Claw alpha
 - Add onboarding analytics and trial-to-paid conversion instrumentation
-

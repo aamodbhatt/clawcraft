@@ -1,27 +1,33 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" fill="none" role="img" aria-labelledby="title desc">
-  <title id="title">Clawcraft mascot</title>
-  <desc id="desc">A friendly claw icon for Clawcraft.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">Clawcraft claw icon</title>
+  <desc id="desc">Small blue claw mark used as the Clawcraft mascot.</desc>
   <defs>
-    <linearGradient id="bg" x1="40" y1="30" x2="280" y2="290" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#e0f2fe"/>
-      <stop offset="1" stop-color="#dbeafe"/>
-    </linearGradient>
-    <linearGradient id="shell" x1="96" y1="72" x2="230" y2="230" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#38bdf8"/>
-      <stop offset="1" stop-color="#0ea5e9"/>
+    <linearGradient id="clawBlue" x1="22" y1="18" x2="104" y2="108" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#60A5FA"/>
+      <stop offset="1" stop-color="#2563EB"/>
     </linearGradient>
   </defs>
 
-  <rect x="24" y="24" width="272" height="272" rx="64" fill="url(#bg)"/>
-
-  <path d="M103 112c-22-6-43 7-48 28-3 16 3 30 15 39 13 9 31 10 46 1" fill="#7dd3fc" stroke="#0284c7" stroke-width="8" stroke-linecap="round"/>
-  <path d="M217 112c22-6 43 7 48 28 3 16-3 30-15 39-13 9-31 10-46 1" fill="#7dd3fc" stroke="#0284c7" stroke-width="8" stroke-linecap="round"/>
-
-  <path d="M160 74c43 0 78 34 78 76v12c0 48-35 84-78 84s-78-36-78-84v-12c0-42 35-76 78-76Z" fill="url(#shell)" stroke="#0369a1" stroke-width="8"/>
-
-  <path d="M118 191c13 11 28 16 42 16s29-5 42-16" stroke="#f8fafc" stroke-width="10" stroke-linecap="round"/>
-  <circle cx="133" cy="152" r="9" fill="#082f49"/>
-  <circle cx="187" cy="152" r="9" fill="#082f49"/>
-
-  <path d="M117 229 98 246M203 229l19 17" stroke="#0369a1" stroke-width="8" stroke-linecap="round"/>
+  <path
+    d="M70 22c-9 0-15 7-15 16v21c0 8 7 15 15 15s15-7 15-15V38c0-9-6-16-15-16Z"
+    fill="url(#clawBlue)"
+  />
+  <path
+    d="M46 34c-8 0-13 6-13 14v14c0 7 5 13 12 14"
+    stroke="#2563EB"
+    stroke-width="10"
+    stroke-linecap="round"
+  />
+  <path
+    d="M94 34c8 0 13 6 13 14v14c0 7-5 13-12 14"
+    stroke="#2563EB"
+    stroke-width="10"
+    stroke-linecap="round"
+  />
+  <path
+    d="M46 89c7 8 15 11 24 11 8 0 17-3 24-11"
+    stroke="#1D4ED8"
+    stroke-width="10"
+    stroke-linecap="round"
+  />
 </svg>
