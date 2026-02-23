@@ -23,6 +23,7 @@ coverage/
 
 # Local DB / artifacts
 *.sqlite
+*.db
 test.db
 
 # Editor / OS
