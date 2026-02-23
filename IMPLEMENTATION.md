@@ -117,6 +117,9 @@ Primary files:
   - post regeneration in harsher tone
   - newsletter hook generation
 - Structured run logs are emitted with run metadata.
+- Optional OpenRouter integration:
+  - weekly drafts can be enhanced by LLM when `OPENROUTER_API_KEY` is set
+  - chat rewrite/hooks can use LLM output with deterministic fallback
 
 File:
 - `/Users/aamodbhatt/Desktop/ClawCraft/apps/api/app/services/runtime.py`

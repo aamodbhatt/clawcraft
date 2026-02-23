@@ -17,6 +17,13 @@ class Settings(BaseSettings):
     jwt_secret: str = "change-me"
     enable_metrics: bool = True
     clawbot_image: str = "ghcr.io/openclaw/clawbot:latest"
+    openrouter_api_key: str = ""
+    openrouter_base_url: str = "https://openrouter.ai/api/v1"
+    openrouter_model: str = "openai/gpt-oss-120b:free"
+    openrouter_fallback_model: str = "qwen/qwen3-next-80b-a3b-instruct:free"
+    openrouter_http_referer: str = "https://github.com/aamodbhatt/clawcraft"
+    openrouter_app_title: str = "Clawcraft"
+    openrouter_timeout_seconds: float = 40.0
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 

@@ -138,16 +138,33 @@ flowchart LR
 bash scripts/install.sh
 ```
 
+### Optional: enable OpenRouter (better draft quality)
+Add this to your local `.env`:
+```bash
+OPENROUTER_API_KEY=your_key_here
+OPENROUTER_MODEL=openai/gpt-oss-120b:free
+OPENROUTER_FALLBACK_MODEL=qwen/qwen3-next-80b-a3b-instruct:free
+```
+
+What it improves:
+- weekly draft enhancement for posts/newsletters/scripts
+- stronger chat rewrites
+- higher-quality hook generation
+
 ### Optional demo seed
 ```bash
 python3 scripts/seed_demo.py
 ```
 
-### App URLs
+### Local Development URLs
 - Web: [http://localhost:3000](http://localhost:3000)
 - API docs: [http://localhost:8000/docs](http://localhost:8000/docs)
 - Health: [http://localhost:8000/healthz](http://localhost:8000/healthz)
 - Metrics: [http://localhost:8000/metrics](http://localhost:8000/metrics)
+
+### Deployment URLs
+- Web app: `to be deployed`
+- API: `to be deployed`
 
 ---
 

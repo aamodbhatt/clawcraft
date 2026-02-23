@@ -13,6 +13,7 @@ from app.services.activity import activity_broker
 from app.services.brand_voice_service import brand_voice_service
 from app.services.content_ops_pipeline import content_ops_pipeline
 from app.services.demo_inbox_service import demo_inbox_service
+from app.services.openrouter_client import openrouter_client
 from app.services.permissions import permission_service
 from app.services.scheduler_service import scheduler_service
 
@@ -106,6 +107,20 @@ class ClawbotRuntimeService:
         weekly_plan = content_ops_pipeline.generate_weekly_plan(trends, voice)
         steps.append("Generated a 5-day content plan with reusable templates")
 
+        llm_enhanced = False
+        if openrouter_client.enabled:
+            activity_broker.publish(agent.id, "content.llm", f"Enhancing drafts with {openrouter_client.model}")
+            enhanced = openrouter_client.enhance_weekly_plan(
+                weekly_plan=weekly_plan,
+                trends=trends,
+                voice=voice,
+                niche=niche,
+            )
+            if enhanced:
+                weekly_plan = enhanced
+                llm_enhanced = True
+                steps.append(f"Enhanced copy with {openrouter_client.model}")
+
         publish_decision = permission_service.check(
             action="publish_content",
             permission_profile=agent.permission_profile,
@@ -173,6 +188,11 @@ class ClawbotRuntimeService:
                 "approval_required": publish_decision.needs_approval,
                 "dry_run": agent.dry_run,
             },
+            "llm": {
+                "enabled": openrouter_client.enabled,
+                "model": openrouter_client.model if openrouter_client.enabled else None,
+                "drafts_enhanced": llm_enhanced,
+            },
             "templates": {
                 "x_post": "Hook + insight + CTA",
                 "newsletter": "Subject + 3 tactical tests",
@@ -213,20 +233,31 @@ class ClawbotRuntimeService:
             idx = max(1, int(regenerate_match.group(1))) - 1
             day = weekly_days[idx % len(weekly_days)]
             tone_hint = "harsher" if "harsher" in lowered or "harder" in lowered else "sharper"
+            base_post = day["assets"]["x_post"]
             updated = (
-                f"{day['assets']['x_post']}\n\n{tone_hint.title()} rewrite: "
+                f"{base_post}\n\n{tone_hint.title()} rewrite: "
                 f"If you ignore this {day['trend']} angle this week, you are donating attention to competitors."
             )
+            if openrouter_client.enabled:
+                llm_updated = openrouter_client.rewrite_post(
+                    post_text=base_post,
+                    tone_hint=tone_hint,
+                    voice=voice,
+                )
+                if llm_updated:
+                    updated = llm_updated
             message = f"Regenerated post {idx + 1} in a {tone_hint} tone."
             return {"message": message, "post_index": idx + 1, "rewritten_post": updated}
 
         if "hook" in lowered and "newsletter" in lowered:
             topic = trends[0]["topic"] if trends else "Creator Workflow"
-            hooks = [
-                f"{topic} is the lever creators are underusing this week.",
-                f"Most creators miss this {topic} pattern until it's too late.",
-                f"Steal this {topic} playbook before your niche catches up.",
-            ]
+            hooks = openrouter_client.newsletter_hooks(topic=topic, voice=voice, count=3) if openrouter_client.enabled else None
+            if not hooks:
+                hooks = [
+                    f"{topic} is the lever creators are underusing this week.",
+                    f"Most creators miss this {topic} pattern until it's too late.",
+                    f"Steal this {topic} playbook before your niche catches up.",
+                ]
             return {
                 "message": "Here are 3 hooks for your newsletter.",
                 "hooks": hooks,

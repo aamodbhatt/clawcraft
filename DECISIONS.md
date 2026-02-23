@@ -81,6 +81,12 @@ This is an ADR-style decision log to preserve why key implementation choices wer
 - Why: Improves first-run completion and gives immediate feedback for every critical action.
 - Tradeoff: Slightly more client-side UI state and rendering complexity.
 
+## D-014: Optional OpenRouter LLM Enhancement
+- Date: 2026-02-23
+- Decision: Keep deterministic pipeline as baseline, but optionally enhance weekly drafts and chat revisions when `OPENROUTER_API_KEY` is configured.
+- Why: Enables higher-quality outputs for founder testing without forcing LLM dependency for demos.
+- Tradeoff: Adds external latency/cost variability and model availability risk.
+
 ## Open Revisit Items
 - Move demo pipeline from synchronous endpoint path to worker execution when load increases.
 - Introduce proper migrations (Alembic) once schema churn slows.
