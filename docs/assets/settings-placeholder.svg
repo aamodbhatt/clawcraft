@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" fill="none">
+  <rect width="1280" height="720" fill="#0f172a"/>
+  <rect x="48" y="48" width="1184" height="624" rx="20" fill="#111827" stroke="#334155"/>
+  <rect x="88" y="96" width="320" height="24" rx="12" fill="#38bdf8" fill-opacity="0.35"/>
+  <rect x="88" y="138" width="520" height="16" rx="8" fill="#334155"/>
+  <rect x="88" y="174" width="460" height="16" rx="8" fill="#334155"/>
+  <rect x="88" y="234" width="520" height="360" rx="14" fill="#0b1220" stroke="#334155"/>
+  <rect x="628" y="234" width="564" height="360" rx="14" fill="#0b1220" stroke="#334155"/>
+  <text x="96" y="632" fill="#94a3b8" font-size="22" font-family="Inter, Arial">Clawcraft UI Placeholder</text>
+</svg>

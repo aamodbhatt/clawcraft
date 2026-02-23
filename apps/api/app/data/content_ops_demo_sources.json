@@ -1,0 +1,65 @@
+{
+  "x_posts": [
+    {
+      "author": "@creatorops",
+      "text": "Creators using AI editors are cutting production time by 40% this month.",
+      "likes": 820,
+      "url": "https://x.com/creatorops/status/1"
+    },
+    {
+      "author": "@growthnotes",
+      "text": "Micro-newsletters focused on one workflow are outperforming broad newsletters.",
+      "likes": 640,
+      "url": "https://x.com/growthnotes/status/2"
+    },
+    {
+      "author": "@indiebrief",
+      "text": "Short-form videos that teach one tactical move are winning.",
+      "likes": 710,
+      "url": "https://x.com/indiebrief/status/3"
+    }
+  ],
+  "reddit_posts": [
+    {
+      "subreddit": "Entrepreneur",
+      "title": "What AI workflow saves you the most time every week?",
+      "upvotes": 381,
+      "url": "https://reddit.com/r/Entrepreneur/demo-1"
+    },
+    {
+      "subreddit": "ContentMarketing",
+      "title": "Creators: are you batching scripts or posting daily?",
+      "upvotes": 264,
+      "url": "https://reddit.com/r/ContentMarketing/demo-2"
+    },
+    {
+      "subreddit": "YouTubers",
+      "title": "How do you turn one long video into 6 shorts?",
+      "upvotes": 298,
+      "url": "https://reddit.com/r/YouTubers/demo-3"
+    }
+  ],
+  "youtube_transcripts": [
+    {
+      "title": "From Idea to 10 Shorts in One Afternoon",
+      "channel": "Creator Lab",
+      "snippet": "Use trend mining first, then script in batches with one narrative spine.",
+      "views": 24000,
+      "url": "https://youtube.com/watch?v=demo1"
+    },
+    {
+      "title": "Weekly Newsletter Systems for Busy Founders",
+      "channel": "Ops Weekly",
+      "snippet": "A single trend can become a post, a thread, and a newsletter issue.",
+      "views": 19000,
+      "url": "https://youtube.com/watch?v=demo2"
+    },
+    {
+      "title": "Content Repurposing That Actually Ships",
+      "channel": "Ship Faster",
+      "snippet": "The best creators build reusable templates and tweak tone per channel.",
+      "views": 28000,
+      "url": "https://youtube.com/watch?v=demo3"
+    }
+  ]
+}

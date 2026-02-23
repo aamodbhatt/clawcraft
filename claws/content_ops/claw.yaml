@@ -1,0 +1,43 @@
+slug: content-ops
+name: Content Ops Claw
+version: 0.1.0
+tagline: Always-on content operations for creators and agencies
+market: creators, agencies
+system_prompt: system_prompt.md
+permission_profile:
+  browser: true
+  filesystem: true
+  email: true
+  terminal: false
+  apis: true
+memory_schema:
+  profile:
+    - brand_voice
+    - audience_segments
+    - content_pillars
+  episodic:
+    - weekly_wins
+    - failed_experiments
+  retrieval:
+    index: pgvector
+    ttl_days: 180
+default_schedules:
+  - FREQ=WEEKLY;BYDAY=MO,WE,FR;BYHOUR=9;BYMINUTE=0
+ui:
+  primaryColor: '#0ea5e9'
+  accentColor: '#14b8a6'
+  layout: content-hub
+workflows:
+  - id: trend-detect
+    name: Trend Detection
+    steps:
+      - ingest_signals
+      - rank_topics
+      - draft_assets
+      - schedule_distribution
+  - id: weekly-pack
+    name: Weekly Content Pack
+    steps:
+      - performance_rollup
+      - generate_pack
+      - deliver_to_slack_or_whatsapp

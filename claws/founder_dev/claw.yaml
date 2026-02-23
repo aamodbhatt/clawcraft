@@ -1,0 +1,34 @@
+slug: founder-dev
+name: Founder Dev Claw
+version: 0.1.0
+tagline: Build and maintain SaaS products from plain English specs
+market: founders, indie hackers
+system_prompt: system_prompt.md
+permission_profile:
+  browser: true
+  filesystem: true
+  email: false
+  terminal: true
+  apis: true
+memory_schema:
+  profile:
+    - coding_style
+    - architecture_preferences
+    - deployment_targets
+  episodic:
+    - release_incidents
+    - unresolved_bugs
+default_schedules:
+  - FREQ=WEEKLY;BYDAY=MO,TH;BYHOUR=10;BYMINUTE=0
+ui:
+  primaryColor: '#f97316'
+  accentColor: '#fb923c'
+  layout: dev-ops
+workflows:
+  - id: mvp-ship
+    name: MVP Ship
+    steps:
+      - spec_to_scaffold
+      - test_and_ci
+      - deploy
+      - monitor_and_fix

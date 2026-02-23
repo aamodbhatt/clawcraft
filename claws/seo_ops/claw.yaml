@@ -1,0 +1,35 @@
+slug: seo-ops
+name: SEO Ops Claw
+version: 0.1.0
+tagline: 24/7 SEO operations for agencies and affiliate builders
+market: seo agencies, affiliate builders
+system_prompt: system_prompt.md
+permission_profile:
+  browser: true
+  filesystem: true
+  email: true
+  terminal: false
+  apis: true
+memory_schema:
+  profile:
+    - domain_strategy
+    - target_keywords
+    - topical_authority_map
+  episodic:
+    - weekly_rank_changes
+    - outreach_responses
+default_schedules:
+  - FREQ=WEEKLY;BYDAY=TU,TH;BYHOUR=8;BYMINUTE=30
+ui:
+  primaryColor: '#16a34a'
+  accentColor: '#84cc16'
+  layout: seo-console
+workflows:
+  - id: keyword-cycle
+    name: Keyword Cycle
+    steps:
+      - keyword_research
+      - serp_analysis
+      - topic_cluster_generation
+      - cms_publish
+      - gsc_iteration

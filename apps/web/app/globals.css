@@ -1,0 +1,72 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: 220 26% 97%;
+  --panel: 0 0% 100%;
+  --panel-subtle: 220 23% 96%;
+  --text: 222 20% 14%;
+  --muted: 220 10% 42%;
+  --border: 220 15% 86%;
+  --accent: 214 86% 45%;
+  --accent-soft: 212 90% 95%;
+  --success: 151 56% 35%;
+  --danger: 2 74% 50%;
+  --ring: 214 90% 56%;
+}
+
+.dark {
+  --bg: 225 20% 8%;
+  --panel: 224 18% 12%;
+  --panel-subtle: 223 16% 15%;
+  --text: 213 25% 92%;
+  --muted: 214 12% 67%;
+  --border: 221 14% 24%;
+  --accent: 206 88% 62%;
+  --accent-soft: 214 42% 20%;
+  --success: 152 53% 46%;
+  --danger: 4 78% 65%;
+  --ring: 207 84% 66%;
+}
+
+body {
+  color: hsl(var(--text));
+  background:
+    radial-gradient(circle at 12% -18%, color-mix(in hsl, hsl(var(--accent)) 10%, transparent), transparent 40%),
+    radial-gradient(circle at 90% -10%, color-mix(in hsl, hsl(var(--success)) 9%, transparent), transparent 34%),
+    hsl(var(--bg));
+  font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-feature-settings: "cv02" on, "cv03" on;
+  min-height: 100vh;
+}
+
+.terminal {
+  background: #0f1320;
+  color: #b9c4dc;
+  font-family: "IBM Plex Mono", monospace;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  h1 {
+    @apply text-[1.625rem] font-semibold tracking-tight text-text;
+  }
+  h2 {
+    @apply text-[1.25rem] font-semibold tracking-tight text-text;
+  }
+  h3 {
+    @apply text-base font-semibold text-text;
+  }
+  p {
+    @apply text-sm leading-6 text-muted;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}
